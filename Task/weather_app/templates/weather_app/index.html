@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Weather Rain Prediction</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #f4f5fb;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+            padding: 2rem 2.5rem;
+            max-width: 680px;
+            width: 100%;
+        }
+        h1 {
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            font-size: 1.8rem;
+            color: #111827;
+        }
+        p.subtitle {
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            color: #6b7280;
+        }
+        form {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .field {
+            flex: 1;
+            min-width: 180px;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 0.25rem;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            font-size: 0.95rem;
+        }
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 1px #4f46e5;
+        }
+        button {
+            padding: 0.65rem 1.5rem;
+            border-radius: 999px;
+            border: none;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #ffffff;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.35);
+        }
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.45);
+        }
+        .helptext {
+            margin-top: 0.25rem;
+            font-size: 0.8rem;
+            color: #9ca3af;
+        }
+        .error {
+            margin-bottom: 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            font-size: 0.9rem;
+        }
+        .results {
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid #e5e7eb;
+        }
+        .metric {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-bottom: 0.25rem;
+        }
+        .metric strong {
+            color: #111827;
+        }
+        .today {
+            margin-top: 0.75rem;
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .today-label {
+            font-size: 0.95rem;
+            color: #1f2933;
+        }
+        .pill {
+            padding: 0.2rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .pill-rain {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .pill-no-rain {
+            background: #dcfce7;
+            color: #166534;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+        th, td {
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+        }
+        th {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #6b7280;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        tr:nth-child(even) td {
+            background: #f9fafb;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Kosovo Rain Prediction</h1>
+        <p class="subtitle">
+            Trained on the recent Kosovo weather dataset. Enter the current temperature to predict rain today
+            and get a simple forecast up to Friday.
+        </p>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="field">
+                <label for="{{ form.temperature.id_for_label }}">{{ form.temperature.label }}</label>
+                {{ form.temperature }}
+                {% if form.temperature.help_text %}
+                    <div class="helptext">{{ form.temperature.help_text }}</div>
+                {% endif %}
+                {% if form.temperature.errors %}
+                    <div class="error">{{ form.temperature.errors.as_text }}</div>
+                {% endif %}
+            </div>
+            <div>
+                <button type="submit">Predict rain</button>
+            </div>
+        </form>
+
+        {% if model_trained %}
+            <div class="results">
+                <div class="metric">
+                    <strong>Model accuracy:</strong> {{ accuracy|floatformat:1 }}%
+                </div>
+                <div class="metric">
+                    <strong>Learned threshold:</strong> {{ threshold|floatformat:2 }} °C
+                    (rain more likely when temperature
+                    {% if rain_if_below %}is below{% else %}is at or above{% endif %}
+                    this threshold)
+                </div>
+
+                <div class="today">
+                    <div class="today-label">
+                        <strong>Today ({{ today|date:"Y-m-d" }})</strong><br>
+                        Input temperature: {{ input_temp }} °C
+                    </div>
+                    <div>
+                        {% if will_rain_today %}
+                            <span class="pill pill-rain">RAIN</span>
+                        {% else %}
+                            <span class="pill pill-no-rain">NO RAIN</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 1.25rem; margin-bottom: 0.25rem; font-size: 1rem; color: #111827;">
+                    Forecast until Friday
+                </h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Rain?</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in forecast %}
+                            <tr>
+                                <td>{{ row.date|date:"Y-m-d" }}</td>
+                                <td>
+                                    {% if row.rain %}
+                                        <span class="pill pill-rain">{{ row.label }}</span>
+                                    {% else %}
+                                        <span class="pill pill-no-rain">{{ row.label }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
+
+
